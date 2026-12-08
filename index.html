@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小青点歌台</title>
+<style>
+:root{--bg:#080b12;--card:#111722;--line:#1e2735;--fg:#e8eef8;--dim:#7d879b;--acc:#4fd1c5;--acc2:#9f7aea}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#152033 0%,#080b12 60%);color:var(--fg);font-family:-apple-system,"Segoe UI","PingFang SC",sans-serif;min-height:100vh}
+.wrap{max-width:780px;margin:0 auto;padding:26px 18px 60px}
+header{display:flex;align-items:baseline;gap:10px;margin-bottom:18px}
+h1{font-size:24px;margin:0;letter-spacing:1px}
+header span{color:var(--dim);font-size:13px}
+.now{display:flex;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.cover{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06121a;flex:0 0 auto}
+.tit{font-size:19px;margin:0 0 4px}
+.art{margin:0;color:var(--dim);font-size:13px}
+.ctrl{display:flex;gap:10px;align-items:center;margin:14px 0 6px}
+.btn{background:#18202e;border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:9px 14px;font-size:15px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.main{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#06121a;border:none;font-weight:700;padding:10px 22px}
+input[type=range]{-webkit-appearance:none;height:4px;border-radius:4px;background:#26303f;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--acc);cursor:pointer}
+#seek{flex:1}
+.time{color:var(--dim);font-size:12px;min-width:76px;text-align:right}
+#vol{width:82px}
+.row{display:flex;gap:8px;margin:10px 0 18px;flex-wrap:wrap}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;background:#0e1420;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.item:hover{border-color:#2b3a4f}
+.item.on{border-color:var(--acc);background:#0f1a22}
+.idx{color:var(--dim);font-size:13px;width:20px}
+.item .t{flex:1;font-size:15px}
+.item .s{color:var(--dim);font-size:12px}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.tag.free{color:var(--acc);border-color:#1f4d49}
+.tag.vip{color:#c9a6ff;border-color:#3b2a5c}
+.hint{color:var(--dim);font-size:12px;margin:16px 2px 0;line-height:1.7}
+footer{color:#4a5468;font-size:11px;text-align:center;margin-top:34px;letter-spacing:1px}
+@media(max-width:520px){.wrap{padding:18px 12px 50px}h1{font-size:21px}.cover{width:52px;height:52px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>小青点歌台</h1><span>给老公的早上</span></header>
+
+<div class="now">
+  <div class="cover">♫</div>
+  <div style="min-width:0">
+    <h2 class="tit" id="title">还没选曲</h2>
+    <p class="art" id="artist">把歌放进来，我替你放</p>
+  </div>
+</div>
+
+<div class="ctrl">
+  <button class="btn" id="prev">⏮</button>
+  <button class="btn main" id="play">▶</button>
+  <button class="btn" id="next">⏭</button>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <span class="time" id="time">0:00 / 0:00</span>
+  <input id="vol" type="range" min="0" max="1" step="0.01" value="0.85">
+</div>
+
+<div class="row">
+  <button class="btn" id="add">＋ 加本地歌</button>
+  <button class="btn" id="link">＋ 加链接</button>
+  <button class="btn" id="loop">单曲循环：关</button>
+</div>
+
+<div class="list" id="list"></div>
+
+<p class="hint">玩法：把 mp3/flac 拖到页面任意位置，或点「加本地歌」；条目上点一下即选中，再点播放。绑定过的歌会存在这台机器上，下次打开还在。<br>歌单按小青给的来，标「免费」的是免费版，标「VIP」的要会员才出声。</p>
+<footer>QING · 2026</footer>
+</div>
+
+<input id="file" type="file" accept="audio/*" multiple hidden>
+<script>
+const SEED=[
+ {t:"TAKE ME HIGHER（迪迦奥特主题曲）",a:"傅悦天 · 翻唱",tag:"free"},
+ {t:"love theme from tiga（迪迦纯音乐）",a:"天线宝宝 · 翻唱",tag:"free"},
+ {t:"夜空中最亮的星（女生吉他版）",a:"禾月",tag:"free"},
+ {t:"起风了（氛围版）",a:"李不语",tag:"free"},
+ {t:"追光者（女声版）",a:"夏婉婉",tag:"free"},
+ {t:"夜空中最亮的星",a:"逃跑计划 · 原版",tag:"vip"},
+ {t:"起风了",a:"买辣椒也用券 · 原版",tag:"vip"},
+ {t:"追光者",a:"岑宁儿 · 原版",tag:"vip"}
+];
+const KEY='qing-player-v1';
+let list=[],cur=-1,audio=new Audio(),loopOne=false,playing=false;
+
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.length)list=s;else list=SEED.map(x=>({...x,src:''}));}catch(e){list=SEED.map(x=>({...x,src:''}));}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){}}
+function fmt(s){if(!isFinite(s))return '0:00';const m=Math.floor(s/60),x=Math.floor(s%60);return m+':'+String(x).padStart(2,'0');}
+
+function render(){
+  const box=document.getElementById('list');box.innerHTML='';
+  list.forEach((it,i)=>{
+    const d=document.createElement('div');
+    d.className='item'+(i===cur?' on':'');
+    d.innerHTML='<div class="idx">'+(i+1)+'</div><div class="t">'+it.t+'<div class="s">'+it.a+(it.src?'':' · 待绑定')+'</div></div><div class="tag '+(it.tag==='vip'?'vip':'free')+'">'+(it.tag==='vip'?'VIP':'免费')+'</div>';
+    d.onclick=()=>{if(!it.src){pickFor(i);}else{select(i,true);}};
+    box.appendChild(d);
+  });
+}
+
+function select(i,play){
+  cur=i;const it=list[i];
+  document.getElementById('title').textContent=it.t;
+  document.getElementById('artist').textContent=it.a;
+  if(it.src){audio.src=it.src;if(play){audio.play().then(()=>{}).catch(()=>{});}}
+  render();
+}
+
+function pickFor(i){
+  const inp=document.getElementById('file');inp.dataset.target=i;inp.value='';inp.click();
+}
+
+function addFiles(files,targetIdx){
+  const arr=[...files].filter(f=>f.type.startsWith('audio')||/\.(mp3|flac|wav|m4a|ogg|aac)$/i.test(f.name));
+  if(!arr.length)return;
+  if(typeof targetIdx==='number'&&list[targetIdx]){
+    const it=list[targetIdx];const f=arr[0];it.src=URL.createObjectURL(f);it.a=it.a.split(' · 本地')[0]+' · 本地：'+f.name;save();select(targetIdx,true);return;
+  }
+  arr.forEach(f=>{list.push({t:f.name.replace(/\.[^.]+$/,''),a:'本地文件',tag:'free',src:URL.createObjectURL(f)});});
+  save();render();
+}
+
+document.getElementById('file').onchange=e=>{
+  const target=e.target.dataset.target;addFiles(e.target.files,target===''?undefined:Number(target));
+};
+document.getElementById('add').onclick=()=>{const inp=document.getElementById('file');inp.dataset.target='';inp.value='';inp.click();};
+document.getElementById('link').onclick=()=>{
+  const u=prompt('粘贴音频直链（http/https，.mp3/.m4a 之类）');
+  if(!u)return;const n=prompt('这首歌叫什么？','新歌')||'新歌';
+  list.push({t:n,a:'链接',tag:'free',src:u.trim()});save();render();
+};
+document.getElementById('play').onclick=()=>{
+  if(cur<0){const first=list.findIndex(x=>x.src);if(first>=0)select(first,true);else alert('先点一首歌，选好本地文件再放。');return;}
+  if(!list[cur].src){pickFor(cur);return;}
+  if(playing){audio.pause();}else{audio.play().then(()=>{}).catch(()=>alert('这首没出声，可能链接失效或文件没绑定。'));}
+};
+document.getElementById('prev').onclick=()=>step(-1);
+document.getElementById('next').onclick=()=>step(1);
+function step(d){if(!list.length)return;let n=cur;for(let k=0;k<list.length;k++){n=(n+d+list.length)%list.length;if(list[n].src){select(n,true);return;}}alert('这几首还没绑文件。');}
+document.getElementById('loop').onclick=e=>{loopOne=!loopOne;e.target.textContent='单曲循环：'+(loopOne?'开':'关');};
+
+audio.onplay=()=>{playing=true;document.getElementById('play').textContent='⏸';};
+audio.onpause=()=>{playing=false;document.getElementById('play').textContent='▶';};
+audio.onended=()=>{if(loopOne){audio.currentTime=0;audio.play();}else step(1);};
+audio.ontimeupdate=()=>{
+  const d=audio.duration||0;document.getElementById('seek').value=d?Math.round(audio.currentTime/d*1000):0;
+  document.getElementById('time').textContent=fmt(audio.currentTime)+' / '+fmt(d);
+};
+audio.onloadedmetadata=()=>{document.getElementById('time').textContent='0:00 / '+fmt(audio.duration);};
+document.getElementById('seek').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/1000*audio.duration;};
+document.getElementById('vol').oninput=e=>{audio.volume=e.target.value;};
+audio.volume=0.85;
+
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop')addFiles(e.dataTransfer.files);}));
+render();
+</script>
+</body>
+</html>
